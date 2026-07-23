@@ -1,0 +1,64 @@
+# Pocket Fortress — core gateway stack
+#   pihole      : network-wide DNS blocking (host networking = sees real client IPs)
+#   dnscrypt    : encrypted DNS-over-HTTPS upstream for Pi-hole
+#   wg-easy     : WireGuard VPN with a web UI (optional if you use Tailscale)
+#   duckdns     : keeps your dynamic-DNS hostname pointed at your current IP
+#
+# Copy .env.example -> .env and fill it in first.
+services:
+  dnscrypt:
+    container_name: dnscrypt
+    image: klutchell/dnscrypt-proxy:latest
+    network_mode: host                      # listens on 127.0.0.1:5053
+    volumes:
+      - ./dnscrypt:/config                  # put dnscrypt-proxy.toml here
+    restart: unless-stopped
+
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    hostname: pihole
+    network_mode: host
+    depends_on: [dnscrypt]
+    environment:
+      TZ: ${TZ}
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD}
+      FTLCONF_dns_listeningMode: all
+      FTLCONF_webserver_port: "8080"
+      # Encrypted DoH first, then direct fallbacks so DNS NEVER fully dies:
+      FTLCONF_dns_upstreams: "127.0.0.1#5053;9.9.9.9;1.1.1.1"
+    volumes:
+      - ./pihole/etc-pihole:/etc/pihole
+    restart: unless-stopped
+
+  wg-easy:
+    container_name: wg-easy
+    image: ghcr.io/wg-easy/wg-easy:14
+    environment:
+      - LANG=en
+      - WG_HOST=${WG_HOST}                  # your DDNS hostname or public IP
+      - WG_DEFAULT_DNS=${LAN_IP}            # push Pi-hole to VPN clients
+      - WG_DEFAULT_ADDRESS=10.8.0.x
+      - WG_PORT=51820
+    env_file:
+      - ./wg.env                            # holds PASSWORD_HASH (see .env.example)
+    volumes:
+      - ./wg-easy:/etc/wireguard
+    ports:
+      - "51820:51820/udp"
+      - "51821:51821/tcp"
+    cap_add: [NET_ADMIN, SYS_MODULE]
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+      - net.ipv4.ip_forward=1
+    restart: unless-stopped
+
+  duckdns:
+    container_name: duckdns
+    image: lscr.io/linuxserver/duckdns:latest
+    environment:
+      - TZ=${TZ}
+      - SUBDOMAINS=${DDNS_SUBDOMAIN}
+      - TOKEN=${DDNS_TOKEN}
+      - UPDATE_IP=ipv4
+    restart: unless-stopped

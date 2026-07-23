@@ -1,0 +1,20 @@
+# Minimal dnscrypt-proxy config: encrypted DNS-over-HTTPS on 127.0.0.1:5053.
+# Pi-hole forwards to this (see FTLCONF_dns_upstreams in docker-compose.yml).
+listen_addresses = ['127.0.0.1:5053']
+max_clients = 250
+ipv4_servers = true
+ipv6_servers = false
+doh_servers = true
+dnscrypt_servers = true
+require_dnssec = false
+server_names = ['cloudflare', 'quad9-doh-ip4-port443-filter-pri']
+bootstrap_resolvers = ['9.9.9.9:53', '1.1.1.1:53']
+netprobe_timeout = 60
+timeout = 5000
+
+[sources]
+  [sources.public-resolvers]
+  urls = ['https://raw.githubusercontent.com/DNSCrypt/dnscrypt-resolvers/master/v3/public-resolvers.md', 'https://download.dnscrypt.info/resolvers-list/v3/public-resolvers.md']
+  cache_file = '/config/public-resolvers.md'
+  minisign_key = 'RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3'
+  refresh_delay = 72

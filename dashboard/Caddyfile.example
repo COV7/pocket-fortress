@@ -1,0 +1,9 @@
+# Copy to "Caddyfile". Single-password gate in front of the dashboard.
+# Generate the hash:  docker run --rm caddy caddy hash-password --plaintext 'YourPassword'
+# Paste it after the username below (any username works; the browser remembers it).
+:80 {
+	basic_auth {
+		admin PASTE_YOUR_BCRYPT_HASH_HERE
+	}
+	reverse_proxy homepage:3000
+}

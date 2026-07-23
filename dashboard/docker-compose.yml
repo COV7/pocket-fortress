@@ -1,0 +1,42 @@
+# Password-gated "Security Operations Center" dashboard.
+#   homepage : the dashboard (Pi-hole stats, container health, device pings)
+#   glances  : deep live system metrics (CPU/RAM/network/uptime) for this box
+#   caddy    : reverse proxy adding a single-password gate in front of homepage
+#
+# Generate the gate password hash first:
+#   docker run --rm caddy caddy hash-password --plaintext 'YourDashboardPassword'
+# put it in ./Caddyfile (see Caddyfile.example).
+services:
+  homepage:
+    container_name: homepage
+    image: ghcr.io/gethomepage/homepage:latest
+    expose: ["3000"]
+    volumes:
+      - ./config:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      # List every host:port you'll browse it from (LAN IP, Tailscale IP, etc.)
+      - HOMEPAGE_ALLOWED_HOSTS=192.168.0.181:3000,localhost:3000
+    restart: unless-stopped
+
+  glances:
+    container_name: glances
+    image: nicolargo/glances:latest
+    network_mode: host
+    pid: host
+    environment: [GLANCES_OPT=-w]          # web + API on :61208
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
+  caddy:
+    container_name: caddy
+    image: caddy:latest
+    ports: ["3000:80"]                      # browse http://<box-ip>:3000
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

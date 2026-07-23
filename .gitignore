@@ -1,0 +1,22 @@
+# Secrets — never commit these
+.env
+*.env
+!*.env.example
+Caddyfile            # contains a password hash
+**/administrators_authorized_keys
+*_key
+*.key
+id_*
+!*.pub
+
+# Runtime data / volumes
+pihole/etc-pihole/
+wg-easy/
+dnscrypt/*.md
+caddy_data/
+**/*.log
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
